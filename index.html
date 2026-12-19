@@ -140,7 +140,7 @@
             <!-- Listado de grupos y departamentos -->
             <div class="card">
                 <h2 class="card-title">Grupos y departamentos actuales</h2>
-                <p class="card-subtitle">Podés editar el nombre, grupo, capacidad y nota interna, o eliminar grupos y departamentos.</p>
+                <p class="card-subtitle">Podés editar el nombre del grupo, los departamentos y su nota interna, o eliminarlos.</p>
                 <div id="admin-groups-list" class="groups-stack"></div>
             </div>
 
@@ -235,6 +235,21 @@
                     <button type="submit" class="btn btn-primary">Guardar cambios</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Tutorial guiado de una sola vez -->
+    <div id="tour-backdrop" class="tour-backdrop hidden" aria-hidden="true"></div>
+    <div id="tour-card" class="tour-card hidden" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+        <div class="tour-head">
+            <span id="tour-step-badge" class="tour-badge">Paso 1 de 5</span>
+            <button type="button" id="tour-skip-btn" class="tour-skip-btn">Saltar</button>
+        </div>
+        <h3 id="tour-title" class="tour-title"></h3>
+        <p id="tour-text" class="tour-text"></p>
+        <div id="tour-action-status" class="tour-status hidden"></div>
+        <div class="tour-actions">
+            <button type="button" id="tour-next-btn" class="btn btn-primary btn-sm">Siguiente</button>
         </div>
     </div>
 

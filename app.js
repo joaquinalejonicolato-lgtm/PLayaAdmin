@@ -4,6 +4,8 @@
    - Selección de rango: 1° click = ingreso, 2° click = egreso -> abre planilla
    - Próximo ingreso único debajo de cada calendario
    - Edición completa de grupos y departamentos + Importar / Exportar JSON
+   - Tutorial guiado (modo sandbox: no guarda datos reales, mantiene el foco y
+     explica la planilla de reserva)
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -40,6 +42,11 @@ document.addEventListener("DOMContentLoaded", () => {
     let bookingsFilter = "upcoming";
     const collapsedGroups = new Set();
 
+    // Estado del tutorial (modo sandbox para no guardar cambios reales)
+    let isTourActive = false;
+    let tourBackupState = null;
+    let tourIndex = 0;
+
     // Mes visible independiente por cada departamento: unitId -> { year, month }
     const unitViewMonth = {};
     // Selección de fecha de ingreso en curso por departamento: unitId -> "YYYY-MM-DD"
@@ -67,6 +74,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function saveState() {
+        // Durante el tutorial no se persiste nada en localStorage
+        if (isTourActive) return;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
@@ -502,6 +511,11 @@ document.addEventListener("DOMContentLoaded", () => {
             groupEl.appendChild(body);
             container.appendChild(groupEl);
         });
+
+        // Re-aplicar el resaltado del tutorial si sigue activo después de re-renderizar
+        if (isTourActive) {
+            applyTourHighlight();
+        }
     }
 
     /* ================= PÁGINA 2: ALQUILERES ================= */
@@ -911,6 +925,12 @@ document.addEventListener("DOMContentLoaded", () => {
         modalNote.value = "";
         modalError.classList.add("hidden");
         modalEl.classList.remove("hidden");
+
+        // Si el tutorial está en el paso de calendario, avanza automáticamente a explicar la planilla
+        if (isTourActive && tourIndex === 2) {
+            tourIndex = 3;
+            showTourStep(tourIndex);
+        }
     }
 
     function closeBookingModal() {
@@ -977,7 +997,155 @@ document.addEventListener("DOMContentLoaded", () => {
         renderCalendars();
         renderBookingsList();
         renderAdmin();
+        if (isTourActive) {
+            applyTourHighlight();
+        }
     }
 
+    /* ================= TUTORIAL GUIADO (MODO SANDBOX) ================= */
+    const TOUR_KEY = "gestor_alquileres_tour_v2";
+    const tourBackdrop = document.getElementById("tour-backdrop");
+    const tourCard = document.getElementById("tour-card");
+    const tourStepBadge = document.getElementById("tour-step-badge");
+    const tourTitle = document.getElementById("tour-title");
+    const tourText = document.getElementById("tour-text");
+    const tourStatus = document.getElementById("tour-action-status");
+    const tourNextBtn = document.getElementById("tour-next-btn");
+    const tourSkipBtn = document.getElementById("tour-skip-btn");
+
+    const TOUR_STEPS = [
+        {
+            selector: ".search-grid",
+            title: "1. Buscá disponibilidad",
+            text: "Elegí fecha de ingreso, egreso y cantidad de personas para ver qué departamentos están libres.",
+            actionHint: "Tocá cualquier campo de fecha o persona para probar."
+        },
+        {
+            selector: ".unit-cal-nav",
+            title: "2. Cambiá de mes por depto",
+            text: "Cada departamento tiene sus propias flechitas ‹ › para mover el mes sin alterar los demás.",
+            actionHint: "Tocá ‹ o › para navegar (el recuadro sigue marcado)."
+        },
+        {
+            selector: ".mini-cal",
+            title: "3. Elegí ingreso y egreso",
+            text: "Tocá primero el día de ingreso y después el día de egreso. Al elegir ambos se abre la planilla de carga.",
+            actionHint: "Probá elegir una fecha de ingreso y otra de egreso."
+        },
+        {
+            selector: "#booking-modal .modal-card",
+            title: "4. Planilla del alquiler",
+            text: "Acá ves el departamento y las fechas ya puestas. Solo completás nombre del huésped, cantidad de personas y una nota interna opcional. Durante el tutorial nada se guarda de verdad.",
+            actionHint: "Tocá «Siguiente» para continuar (o «Cancelar» para cerrar la planilla)."
+        },
+        {
+            selector: '[data-view="view-alquileres"]',
+            title: "5. Revisá tus alquileres",
+            text: "En esta pestaña ves todas las reservas ordenadas por fecha de ingreso y cuántos días faltan para cada una.",
+            actionHint: "Tocá «Alquileres» para verla y después «Siguiente»."
+        },
+        {
+            selector: '[data-view="view-admin"]',
+            title: "6. Administrá y respaldá",
+            text: "Desde acá creás o editás grupos y departamentos, guardás notas internas y exportás o importás tu respaldo en JSON.",
+            actionHint: "Tocá «Finalizar» para salir del tutorial."
+        }
+    ];
+
+    function applyTourHighlight() {
+        document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
+        const step = TOUR_STEPS[tourIndex];
+        if (!step) return;
+
+        const target = document.querySelector(step.selector);
+        if (target) {
+            target.classList.add("tour-highlight");
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    }
+
+    function startTour() {
+        if (isTourActive) return;
+        isTourActive = true;
+        // Guardamos copia exacta de los datos reales para restaurarlos al terminar
+        tourBackupState = JSON.parse(JSON.stringify(state));
+        tourIndex = 0;
+        showTourStep(0);
+    }
+
+    function finishTour() {
+        isTourActive = false;
+        document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
+        tourBackdrop?.classList.add("hidden");
+        tourCard?.classList.add("hidden");
+        closeBookingModal();
+
+        // Restauramos los datos reales sin nada de lo tocado en el tutorial
+        if (tourBackupState) {
+            state = tourBackupState;
+            tourBackupState = null;
+        }
+        Object.keys(unitPendingStart).forEach((k) => delete unitPendingStart[k]);
+
+        localStorage.setItem(TOUR_KEY, "done");
+        renderAll();
+    }
+
+    function showTourStep(idx) {
+        const step = TOUR_STEPS[idx];
+        if (!step) {
+            finishTour();
+            return;
+        }
+
+        // Si entramos al paso 4 (planilla) apretando Siguiente y está cerrada, la abrimos como demo
+        if (idx === 3 && modalEl?.classList.contains("hidden")) {
+            const firstUnit = state.units[0];
+            const dIn = toISO(today);
+            const dOutDate = new Date(today);
+            dOutDate.setDate(dOutDate.getDate() + 3);
+            openBookingModal({
+                unitId: firstUnit ? firstUnit.id : "",
+                checkIn: dIn,
+                checkOut: toISO(dOutDate),
+                guests: 2
+            });
+            return;
+        }
+
+        // Si salimos del paso 4 hacia adelante, cerramos la planilla de prueba
+        if (idx !== 3 && !modalEl?.classList.contains("hidden")) {
+            closeBookingModal();
+        }
+
+        tourStepBadge.textContent = `Paso ${idx + 1} de ${TOUR_STEPS.length}`;
+        tourTitle.textContent = step.title;
+        tourText.textContent = step.text;
+        tourStatus.textContent = step.actionHint;
+        tourStatus.className = "tour-status";
+        tourNextBtn.textContent = idx === TOUR_STEPS.length - 1 ? "Finalizar" : "Siguiente";
+
+        applyTourHighlight();
+
+        tourBackdrop?.classList.remove("hidden");
+        tourCard?.classList.remove("hidden");
+    }
+
+    tourNextBtn?.addEventListener("click", () => {
+        tourIndex += 1;
+        if (tourIndex >= TOUR_STEPS.length) {
+            finishTour();
+        } else {
+            showTourStep(tourIndex);
+        }
+    });
+
+    tourSkipBtn?.addEventListener("click", finishTour);
+
     renderAll();
+
+    // Iniciar el tutorial solo la primera vez que entra
+    if (!localStorage.getItem(TOUR_KEY)) {
+        setTimeout(startTour, 350);
+    }
 });
