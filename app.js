@@ -3,7 +3,7 @@
    - Navegación de mes individual por departamento
    - Selección de rango: 1° click = ingreso, 2° click = egreso -> abre planilla
    - Próximo ingreso único debajo de cada calendario
-   - Edición completa de departamentos + Importar / Exportar JSON
+   - Edición completa de grupos y departamentos + Importar / Exportar JSON
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -441,7 +441,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             // Paso 2: ya había una fecha de ingreso elegida
                             const startIso = unitPendingStart[unit.id];
                             if (iso === startIso) {
-                                // Tocar el mismo día cancela la selección
                                 delete unitPendingStart[unit.id];
                                 renderCalendars();
                                 return;
@@ -450,7 +449,6 @@ document.addEventListener("DOMContentLoaded", () => {
                             let checkIn = startIso;
                             let checkOut = iso;
                             if (iso < startIso) {
-                                // Si eligió una fecha anterior, la tomamos como nuevo ingreso
                                 unitPendingStart[unit.id] = iso;
                                 renderCalendars();
                                 return;
@@ -654,6 +652,23 @@ document.addEventListener("DOMContentLoaded", () => {
             header.className = "group-header";
             header.innerHTML = `<h3 class="group-title">${escapeHtml(group.name)}</h3>`;
 
+            const groupActions = document.createElement("div");
+            groupActions.className = "admin-unit-actions";
+
+            const editGroupBtn = document.createElement("button");
+            editGroupBtn.type = "button";
+            editGroupBtn.className = "btn btn-ghost btn-sm";
+            editGroupBtn.textContent = "Editar";
+            editGroupBtn.addEventListener("click", () => {
+                const updated = prompt("Nuevo nombre para el grupo:", group.name);
+                if (updated === null) return;
+                const cleanName = updated.trim();
+                if (!cleanName) return;
+                group.name = cleanName;
+                saveState();
+                renderAll();
+            });
+
             const delGroupBtn = document.createElement("button");
             delGroupBtn.type = "button";
             delGroupBtn.className = "btn btn-danger btn-sm";
@@ -670,7 +685,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 saveState();
                 renderAll();
             });
-            header.appendChild(delGroupBtn);
+
+            groupActions.appendChild(editGroupBtn);
+            groupActions.appendChild(delGroupBtn);
+            header.appendChild(groupActions);
             block.appendChild(header);
 
             const body = document.createElement("div");
