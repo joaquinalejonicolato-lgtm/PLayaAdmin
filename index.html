@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Gestor de Alquileres · Costa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <!-- Navegación principal -->
+    <header class="topbar">
+        <div class="topbar-inner">
+            <h1 class="brand">Alquileres Costa</h1>
+            <nav class="nav-tabs" aria-label="Secciones">
+                <button type="button" class="nav-btn is-active" data-view="view-inicio">Inicio</button>
+                <button type="button" class="nav-btn" data-view="view-alquileres">Alquileres</button>
+                <button type="button" class="nav-btn" data-view="view-admin">Administración</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- ===================== PÁGINA 1: INICIO ===================== -->
+        <section id="view-inicio" class="view is-active">
+            <!-- Buscador superior de disponibilidad -->
+            <div class="card">
+                <h2 class="card-title">Buscar disponibilidad</h2>
+                <p class="card-subtitle">Ingresá fecha de ingreso, egreso y cantidad de personas para ver qué departamentos están libres.</p>
+
+                <div class="search-grid">
+                    <div class="field">
+                        <label for="search-checkin">Fecha de ingreso estimada</label>
+                        <input type="date" id="search-checkin" />
+                    </div>
+                    <div class="field">
+                        <label for="search-checkout">Fecha de egreso estimada</label>
+                        <input type="date" id="search-checkout" />
+                    </div>
+                    <div class="field">
+                        <label for="search-guests">Cantidad de personas</label>
+                        <input type="number" id="search-guests" min="1" max="20" value="2" inputmode="numeric" />
+                    </div>
+                </div>
+
+                <div class="search-actions">
+                    <button type="button" class="btn btn-primary" id="btn-search-avail">Ver disponibles</button>
+                    <button type="button" class="btn btn-ghost" id="btn-clear-search">Limpiar</button>
+                </div>
+
+                <div id="search-error" class="alert alert-error hidden"></div>
+                <div id="search-results" class="search-results hidden"></div>
+            </div>
+
+            <!-- Calendarios individuales por departamento -->
+            <div class="card">
+                <div class="section-head">
+                    <div>
+                        <h2 class="card-title">Calendario por departamento</h2>
+                        <p class="card-subtitle">Tocá primero la fecha de <strong>ingreso</strong> y después la de <strong>egreso</strong> (podés cambiar de mes en cada depto). Al elegir el egreso se abre la planilla.</p>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <span class="legend-item"><i class="dot dot-free"></i> Libre</span>
+                    <span class="legend-item"><i class="dot dot-selected"></i> Seleccionado</span>
+                    <span class="legend-item"><i class="dot dot-busy"></i> Alquilado</span>
+                    <span class="legend-item"><i class="dot dot-today"></i> Hoy</span>
+                </div>
+
+                <div id="calendars-container" class="groups-stack"></div>
+            </div>
+        </section>
+
+        <!-- ===================== PÁGINA 2: ALQUILERES ===================== -->
+        <section id="view-alquileres" class="view">
+            <div class="card">
+                <div class="section-head">
+                    <div>
+                        <h2 class="card-title">Alquileres cargados</h2>
+                        <p class="card-subtitle">Lista ordenada por fecha de ingreso con los días que faltan para cada estadía.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-open-new-booking">+ Cargar alquiler</button>
+                </div>
+
+                <div class="filter-row">
+                    <button type="button" class="pill is-active" data-filter="upcoming">Próximos y en curso</button>
+                    <button type="button" class="pill" data-filter="all">Todos</button>
+                    <button type="button" class="pill" data-filter="past">Finalizados</button>
+                </div>
+
+                <div id="bookings-list" class="bookings-list"></div>
+            </div>
+        </section>
+
+        <!-- ===================== PÁGINA 3: ADMINISTRACIÓN ===================== -->
+        <section id="view-admin" class="view">
+            <div class="admin-grid">
+                <!-- Crear Grupo -->
+                <div class="card">
+                    <h2 class="card-title">Crear grupo / complejo</h2>
+                    <p class="card-subtitle">Agrupá los departamentos por ubicación (ej: "Edificio Centro", "Duplex Sur").</p>
+                    <form id="form-group" class="stack-form">
+                        <div class="field">
+                            <label for="group-name">Nombre del grupo</label>
+                            <input type="text" id="group-name" placeholder="Ej: Complejo Playa Grande" required />
+                        </div>
+                        <button type="submit" class="btn btn-primary">Agregar grupo</button>
+                    </form>
+                </div>
+
+                <!-- Crear Departamento -->
+                <div class="card">
+                    <h2 class="card-title">Agregar departamento</h2>
+                    <p class="card-subtitle">Cargá el nombre, la capacidad y notas internas (no se ven en el buscador).</p>
+                    <form id="form-unit" class="stack-form">
+                        <div class="field">
+                            <label for="unit-group">Grupo</label>
+                            <select id="unit-group" required></select>
+                        </div>
+                        <div class="field">
+                            <label for="unit-name">Nombre del departamento</label>
+                            <input type="text" id="unit-name" placeholder="Ej: Depto 1 - Planta Baja" required />
+                        </div>
+                        <div class="field">
+                            <label for="unit-capacity">Cantidad de personas que entran</label>
+                            <input type="number" id="unit-capacity" min="1" max="20" value="4" inputmode="numeric" required />
+                        </div>
+                        <div class="field">
+                            <label for="unit-notes">Información interna (solo para vos)</label>
+                            <textarea id="unit-notes" rows="2" placeholder="Ej: Código de llave, observaciones, cochera..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Agregar departamento</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Listado de grupos y departamentos -->
+            <div class="card">
+                <h2 class="card-title">Grupos y departamentos actuales</h2>
+                <p class="card-subtitle">Podés editar el nombre, grupo, capacidad y nota interna, o eliminar grupos y departamentos.</p>
+                <div id="admin-groups-list" class="groups-stack"></div>
+            </div>
+
+            <!-- Importar y Exportar JSON -->
+            <div class="card">
+                <h2 class="card-title">Respaldo de datos (JSON)</h2>
+                <p class="card-subtitle">Exportá todos tus grupos, departamentos y reservas a un archivo JSON para guardar una copia o pasarlos a otro dispositivo.</p>
+                <div class="backup-actions">
+                    <button type="button" class="btn btn-primary" id="btn-export-json">Exportar JSON</button>
+                    <button type="button" class="btn btn-ghost" id="btn-import-json">Importar JSON</button>
+                    <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+                </div>
+                <div id="backup-feedback" class="alert hidden"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal para completar los datos de la reserva -->
+    <div id="booking-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="modal-title">Completar alquiler</h3>
+                <button type="button" class="btn-icon" id="modal-close-btn" aria-label="Cerrar">✕</button>
+            </div>
+            <form id="form-booking" class="stack-form">
+                <div class="field">
+                    <label for="booking-unit">Departamento</label>
+                    <select id="booking-unit" required></select>
+                </div>
+                <div class="modal-row-2">
+                    <div class="field">
+                        <label for="booking-checkin">Fecha de ingreso</label>
+                        <input type="date" id="booking-checkin" required />
+                    </div>
+                    <div class="field">
+                        <label for="booking-checkout">Fecha de egreso</label>
+                        <input type="date" id="booking-checkout" required />
+                    </div>
+                </div>
+                <div class="modal-row-2">
+                    <div class="field">
+                        <label for="booking-guest-name">Nombre del huésped (opcional)</label>
+                        <input type="text" id="booking-guest-name" placeholder="Ej: Familia Gómez" />
+                    </div>
+                    <div class="field">
+                        <label for="booking-guests">Cantidad de personas</label>
+                        <input type="number" id="booking-guests" min="1" max="20" value="2" inputmode="numeric" />
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="booking-note">Nota interna (opcional)</label>
+                    <input type="text" id="booking-note" placeholder="Ej: Seña recibida, llega tarde..." />
+                </div>
+                <div id="booking-form-error" class="alert alert-error hidden"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" id="modal-cancel-btn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar fecha</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para editar departamento -->
+    <div id="edit-unit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-unit-modal-title">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="edit-unit-modal-title">Editar departamento</h3>
+                <button type="button" class="btn-icon" id="edit-unit-close-btn" aria-label="Cerrar">✕</button>
+            </div>
+            <form id="form-edit-unit" class="stack-form">
+                <input type="hidden" id="edit-unit-id" />
+                <div class="field">
+                    <label for="edit-unit-name">Nombre del departamento</label>
+                    <input type="text" id="edit-unit-name" required />
+                </div>
+                <div class="modal-row-2">
+                    <div class="field">
+                        <label for="edit-unit-group">Grupo</label>
+                        <select id="edit-unit-group" required></select>
+                    </div>
+                    <div class="field">
+                        <label for="edit-unit-capacity">Capacidad (personas)</label>
+                        <input type="number" id="edit-unit-capacity" min="1" max="20" inputmode="numeric" required />
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="edit-unit-notes">Información interna (solo para vos)</label>
+                    <textarea id="edit-unit-notes" rows="3" placeholder="Ej: Código de llave, cochera, observaciones..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" id="edit-unit-cancel-btn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
